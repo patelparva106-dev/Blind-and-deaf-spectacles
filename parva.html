@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Specs Control</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(to bottom right, #e0f7fa, #f1f8e9);
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: white;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      color: #00695c;
+    }
+
+    button {
+      background-color: #00796b;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      margin: 10px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    select, input[type="range"] {
+      margin: 15px 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      width: 100%;
+      font-size: 16px;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+      color: #555;
+    }
+
+    .range-value {
+      margin-top: -10px;
+      font-size: 14px;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Smart Specs Controller</h2>
+    <button onclick="connect()">🔗 Connect BLE</button>
+
+    <label for="mode">Mode</label>
+    <select id="mode" onchange="sendMode()">
+      <option value="0">Silent</option>
+      <option value="1">Vibration Only</option>
+      <option value="2">Tap Only</option>
+      <option value="3" selected>Tap + Vibration</option>
+    </select>
+
+    <label for="buzz">Buzzer Intensity</label>
+    <input type="range" id="buzz" min="1" max="9" value="5" oninput="sendBuzzer()">
+    <div class="range-value">Level: <span id="buzzVal">5</span></div>
+
+    <button onclick="enableSystem(true)">✅ Enable System</button>
+    <button onclick="enableSystem(false)">❌ Disable System</button>
+  </div>
+
+  <script>
+    let bleServer, bleService, bleCharacteristic;
+
+    async function connect() {
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: 'SmartSpecs' }],
+          optionalServices: ['12345678-1234-1234-1234-1234567890ab']
+        });
+        bleServer = await device.gatt.connect();
+        bleService = await bleServer.getPrimaryService('12345678-1234-1234-1234-1234567890ab');
+        bleCharacteristic = await bleService.getCharacteristic('abcd1234-abcd-1234-abcd-12345678abcd');
+        alert("✅ Connected to SmartSpecs!");
+      } catch (err) {
+        alert("❌ BLE connection failed: " + err);
+      }
+    }
+
+    function sendMode() {
+      let mode = document.getElementById('mode').value;
+      sendData("M" + mode);
+    }
+
+    function sendBuzzer() {
+      let val = document.getElementById('buzz').value;
+      document.getElementById('buzzVal').textContent = val;
+      sendData("B" + val);
+    }
+
+    function enableSystem(state) {
+      sendData("E" + (state ? "1" : "0"));
+    }
+
+    function sendData(data) {
+      if (bleCharacteristic) {
+        const encoder = new TextEncoder();
+        bleCharacteristic.writeValue(encoder.encode(data));
+      } else {
+        alert("⚠️ Not connected to device.");
+      }
+    }
+  </script>
+</body>
+</html>
